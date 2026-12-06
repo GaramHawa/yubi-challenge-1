@@ -70,12 +70,20 @@ def _price_and_deriv_from_street_yield(
         total_deriv = zero
         dfs: list[Decimal] = []
         pvs: list[Decimal] = []
+        inv_one_plus_r = one / one_plus_r
+        prev_t: Decimal | None = None
+        prev_df: Decimal = one
         for row, t_k in zip(prep.view.remaining_rows, prep.t_periods, strict=True):
             cf_100 = row.total_amount * scale
-            df = one_plus_r ** (-t_k)
+            if prev_t is not None and (t_k - prev_t) == one:
+                df = prev_df * inv_one_plus_r
+            else:
+                df = one_plus_r ** (-t_k)
+            prev_t = t_k
+            prev_df = df
             pv = cf_100 * df
             total_pv += pv
-            total_deriv += -t_k * pv / (f_dec * one_plus_r)
+            total_deriv += -t_k * pv * inv_one_plus_r / f_dec
             dfs.append(df)
             pvs.append(pv)
 

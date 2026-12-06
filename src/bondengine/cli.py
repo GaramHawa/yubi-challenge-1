@@ -15,6 +15,7 @@ import numpy as np
 import uvicorn
 
 from bondengine.batch import parse_batch_csv_bytes, parse_batch_json_bytes, run_batch
+from bondengine.bench import run_benchmark_suite
 from bondengine.config import ENGINE_VERSION
 from bondengine.demand import (
     analyze_demand,
@@ -182,6 +183,21 @@ def _cmd_selfcheck(args: argparse.Namespace) -> int:
     return 0 if report["passed"] else 1
 
 
+def _cmd_bench(args: argparse.Namespace) -> int:
+    """Run benchmark suite (--quick or --full) and write summaries under --out."""
+    quick = not args.full
+    summary = run_benchmark_suite(Path(args.out), quick=quick)
+    print(
+        f"bench ({summary['mode']}): "
+        f"ref_p99={summary['single_bond_latency']['reference_40cf']['p99_ms']}ms, "
+        f"prebuilt_pfy={summary['throughput']['prebuilt_price_from_yield_bps']['median']} b/s, "
+        f"prebuilt_yfp={summary['throughput']['prebuilt_yield_from_price_bps']['median']} b/s, "
+        f"speedup={summary['throughput']['fast_vs_ref_speedup']}x, "
+        f"bytes/cf={summary['memory']['bytes_per_cashflow_row']}"
+    )
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     """Start Uvicorn web UI and API server."""
     uvicorn.run("bondengine.api.app:app", host=args.host, port=args.port, log_level="info")
@@ -245,6 +261,28 @@ def _cmd_run_sample(args: argparse.Namespace) -> int:
         )
         print(f"demand: {da.summary}")
 
+    # Step 4: 20,000-bond synthetic book with 1% reference audit
+    from bondengine.bench.harness import _generate_book
+
+    synth_items = _generate_book(20000, seed=20260618)
+    synth_out = run_batch(synth_items, workers=1, audit_pct=1.0)
+    if synth_out.summary["parity"]["parity_failures"] > 0 or synth_out.summary["error_count"] > 0:
+        failing.append("synthetic_20k")
+    print(
+        f"synthetic_20k: count={synth_out.summary['valid_count']} "
+        f"bps={synth_out.summary['bonds_per_second']} "
+        f"audited={synth_out.summary['parity']['audited_count']} "
+        f"max_diff={synth_out.summary['parity']['max_abs_clean_diff']}"
+    )
+
+    # Step 6: Quick benchmark
+    bench_summary = run_benchmark_suite(out_dir / "bench", quick=True)
+    print(
+        f"quick_bench: pfy={bench_summary['throughput']['prebuilt_price_from_yield_bps']['median']} b/s, "
+        f"yfp={bench_summary['throughput']['prebuilt_yield_from_price_bps']['median']} b/s, "
+        f"bytes_per_cf={bench_summary['memory']['bytes_per_cashflow_row']}"
+    )
+
     if failing:
         print(f"FAILED CHECKS: {', '.join(failing)}")
         return 1
@@ -300,6 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench_group.add_argument("--quick", action="store_true", help="Run reduced-size benchmark")
     bench_group.add_argument("--full", action="store_true", help="Run full benchmark suite")
     p_bench.add_argument("--out", required=True, help="Benchmark output directory")
+    p_bench.set_defaults(func=_cmd_bench)
 
     p_sc = sub.add_parser("selfcheck", help="Run fast invariant smoke suite")
     p_sc.set_defaults(func=_cmd_selfcheck)

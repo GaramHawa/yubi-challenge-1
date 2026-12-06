@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
+import pytest
+
 from bondengine.cli import main
 from bondengine.config import ENGINE_VERSION, make_decimal_context
 from bondengine.errors import BondEngineError, ErrorCode
 
 
-def test_run_sample_smoke(capsys: object) -> None:
-    """Verify run-sample exits 0 and prints version info."""
+def test_selfcheck_smoke() -> None:
+    """Verify selfcheck CLI exits 0 quickly."""
+    exit_code = main(["selfcheck"])
+    assert exit_code == 0
+
+
+@pytest.mark.slow
+def test_run_sample_smoke() -> None:
+    """Verify run-sample exits 0 end-to-end."""
     exit_code = main(["run-sample"])
     assert exit_code == 0
 

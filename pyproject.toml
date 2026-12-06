@@ -64,6 +64,9 @@ strict = true
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["src"]
+markers = [
+    "slow: full end-to-end run-sample smoke check",
+]
 
 [tool.coverage.run]
 source = ["bondengine"]
