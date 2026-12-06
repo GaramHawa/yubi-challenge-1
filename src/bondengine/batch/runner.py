@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-import math
 import multiprocessing
 import platform
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Any
 
 import numpy as np
 
-from bondengine.batch.parser import ValidBatchRow, validate_batch_items
+from bondengine.batch.audit import audit_sample, format_fast_row
+from bondengine.batch.parser import validate_batch_items
 from bondengine.config import (
     DEFAULT_AUDIT_PCT,
     DEFAULT_CHUNK_SIZE,
@@ -38,8 +37,7 @@ from bondengine.pricing.fast import (
     street_to_quoted_yield_vec,
 )
 from bondengine.pricing.fast_single import _solve_zspread_single_fast
-from bondengine.pricing.reference import price_bond_reference
-from bondengine.pricing.spread import price_bond_from_curve_reference, select_curve
+from bondengine.pricing.spread import select_curve
 from bondengine.schedule.cache import ScheduleCache
 
 
@@ -51,96 +49,6 @@ class BatchOutput:
     errors: list[dict[str, Any]]
     summary: dict[str, Any]
     manifest: dict[str, Any]
-
-
-def _format_fast_row(
-    row_index: int,
-    bond: TermSheet,
-    req: ValuationRequest,
-    clean_f: float,
-    accrued_f: float,
-    dirty_f: float,
-    yield_out_f: float,
-    z_bps_f: float | None,
-    d_mac_f: float,
-    d_mod_f: float,
-    conv_f: float,
-    dv01_f: float,
-    y_street_f: float,
-    rounding: RoundingPolicy,
-    extra_warnings: tuple[str, ...],
-) -> dict[str, Any]:
-    """Format a single fast-engine batch row deterministically."""
-    clean_d = Decimal(repr(clean_f))
-    acc_d = Decimal(repr(accrued_f))
-    dirty_d = Decimal(repr(dirty_f))
-    yld_d = Decimal(repr(yield_out_f))
-    z_d = Decimal(repr(z_bps_f)) if z_bps_f is not None else None
-    dmac_d = Decimal(repr(d_mac_f))
-    dmod_d = Decimal(repr(d_mod_f))
-    conv_d = Decimal(repr(conv_f))
-    dv01_d = Decimal(repr(dv01_f))
-    elas_d = Decimal(repr(-d_mod_f * y_street_f))
-
-    warns = list(extra_warnings)
-    if y_street_f < 0.0 and "NEGATIVE_YIELD" not in warns:
-        warns.append("NEGATIVE_YIELD")
-
-    clean_s = rounding.quantize_str(clean_d, rounding.price_dp)
-    acc_s = rounding.quantize_str(acc_d, rounding.accrued_dp)
-    dirty_s = rounding.quantize_str(dirty_d, rounding.price_dp)
-    yld_s = rounding.quantize_str(yld_d, rounding.yield_dp)
-    z_s = rounding.quantize_str(z_d, rounding.yield_dp) if z_d is not None else ""
-
-    in_hash = sha256_canonical(
-        {
-            "instrument_id": bond.instrument_id,
-            "settlement_date": req.settlement_date.isoformat(),
-            "mode": req.mode,
-            "yield_pct": req.yield_pct,
-            "clean_price": req.clean_price,
-            "dirty_price": req.dirty_price,
-            "z_spread_bps": req.z_spread_bps,
-            "compounding": req.compounding,
-        },
-        rounding,
-    )
-    out_hash = sha256_canonical(
-        {
-            "instrument_id": bond.instrument_id,
-            "settlement_date": req.settlement_date.isoformat(),
-            "mode": req.mode,
-            "clean_price": clean_s,
-            "accrued_interest": acc_s,
-            "dirty_price": dirty_s,
-            "yield_pct": yld_s,
-            "z_spread_bps": z_s,
-        },
-        rounding,
-    )
-
-    return {
-        "row_index": row_index,
-        "instrument_id": bond.instrument_id,
-        "settlement_date": req.settlement_date.isoformat(),
-        "mode": req.mode,
-        "clean_price": clean_s,
-        "accrued_interest": acc_s,
-        "dirty_price": dirty_s,
-        "yield_pct": yld_s,
-        "compounding": req.compounding,
-        "z_spread_bps": z_s,
-        "macaulay_duration": rounding.quantize_str(dmac_d, 6),
-        "modified_duration": rounding.quantize_str(dmod_d, 6),
-        "convexity": rounding.quantize_str(conv_d, 6),
-        "dv01_per_100": rounding.quantize_str(dv01_d, 6),
-        "price_yield_elasticity": rounding.quantize_str(elas_d, 6),
-        "warnings": ";".join(warns),
-        "input_hash": in_hash,
-        "output_hash": out_hash,
-        "_raw_clean": clean_f,
-        "_raw_yield": yield_out_f,
-    }
 
 
 def _process_chunk_worker(
@@ -163,7 +71,6 @@ def _process_chunk_worker(
     )
     cache = ScheduleCache()
     cache.enabled = cache_enabled
-
     snapshot: MarketSnapshot | None = (
         parse_market_snapshot(snapshot_raw) if snapshot_raw is not None else None
     )
@@ -178,7 +85,6 @@ def _process_chunk_worker(
         reqs.append(r)
         row_indices.append(row_idx)
 
-    # Group indices by (mode, compounding) so each vectorised call is uniform
     groups: dict[tuple[str, str], list[int]] = {}
     for local_idx, req in enumerate(reqs):
         groups.setdefault((req.mode, req.compounding), []).append(local_idx)
@@ -199,7 +105,7 @@ def _process_chunk_worker(
             for k in range(len(sub_bonds)):
                 if not bool(table_csr.has_cf_mask[k]):
                     results.append(
-                        _format_fast_row(
+                        format_fast_row(
                             sub_row_indices[k],
                             sub_bonds[k],
                             sub_reqs[k],
@@ -221,7 +127,7 @@ def _process_chunk_worker(
                 acc_f = float(table_csr.accrued_per_100[k])
                 d_f = float(dirty_a[k])
                 results.append(
-                    _format_fast_row(
+                    format_fast_row(
                         sub_row_indices[k],
                         sub_bonds[k],
                         sub_reqs[k],
@@ -244,12 +150,15 @@ def _process_chunk_worker(
             targets = np.empty(len(sub_bonds), dtype=np.float64)
             for k, r in enumerate(sub_reqs):
                 acc_f = float(table_csr.accrued_per_100[k])
-                if mode == PricingMode.YIELD_FROM_CLEAN.value:
-                    targets[k] = float(r.clean_price or 0) + acc_f
-                else:
-                    targets[k] = float(r.dirty_price or 0)
+                targets[k] = (
+                    float(r.clean_price or 0) + acc_f
+                    if mode == PricingMode.YIELD_FROM_CLEAN.value
+                    else float(r.dirty_price or 0)
+                )
             y_s, ok_mask = solve_yield_vec(table_csr, targets)
-            y_q = street_to_quoted_yield_vec(np.where(ok_mask, y_s, 0.0), compounding, table_csr.street_freq)
+            y_q = street_to_quoted_yield_vec(
+                np.where(ok_mask, y_s, 0.0), compounding, table_csr.street_freq
+            )
             _, d_mac_a, d_mod_a, conv_a, dv01_a, _, _ = price_with_risk_vec(
                 table_csr, np.where(ok_mask, y_s, 0.0)
             )
@@ -271,7 +180,7 @@ def _process_chunk_worker(
                 acc_f = float(table_csr.accrued_per_100[k])
                 d_f = float(targets[k])
                 results.append(
-                    _format_fast_row(
+                    format_fast_row(
                         sub_row_indices[k],
                         sub_bonds[k],
                         sub_reqs[k],
@@ -310,7 +219,7 @@ def _process_chunk_worker(
                 prep = preps[k]
                 if not prep.view.remaining_rows:
                     results.append(
-                        _format_fast_row(
+                        format_fast_row(
                             sub_row_indices[k],
                             sub_bonds[k],
                             sub_reqs[k],
@@ -352,7 +261,10 @@ def _process_chunk_worker(
                     dtype=np.float64,
                 )
                 t_from_asof = np.array(
-                    [float(dc_conv.year_fraction(curve.as_of, r.pay_date)) for r in prep.view.remaining_rows],
+                    [
+                        float(dc_conv.year_fraction(curve.as_of, r.pay_date))
+                        for r in prep.view.remaining_rows
+                    ],
                     dtype=np.float64,
                 )
                 base_df = evaluate_curve_vec(curve, t_from_asof) / df_settle
@@ -375,13 +287,12 @@ def _process_chunk_worker(
                     z_dec_f = _solve_zspread_single_fast(cfs, base_df, t_from_settle, d_f)
                     z_bps_f = z_dec_f * 10000.0
 
-                # Single-row solve for risk consistency
                 sub1_table, _ = build_fast_table([sub_bonds[k]], [sub_reqs[k]], cache=cache)
                 y_s1, _ = solve_yield_vec(sub1_table, np.array([d_f], dtype=np.float64))
                 y_q1 = street_to_quoted_yield_vec(y_s1, compounding, sub1_table.street_freq)
                 _, d_mac1, d_mod1, conv1, dv011, _, _ = price_with_risk_vec(sub1_table, y_s1)
                 results.append(
-                    _format_fast_row(
+                    format_fast_row(
                         sub_row_indices[k],
                         sub_bonds[k],
                         sub_reqs[k],
@@ -413,87 +324,6 @@ def _process_chunk_worker(
                 )
 
     return results, errors
-
-
-def _audit_sample(
-    valid_by_row: dict[int, ValidBatchRow],
-    results: list[dict[str, Any]],
-    snapshot: MarketSnapshot | None,
-    curve_id: str | None,
-    audit_pct: float,
-    rounding: RoundingPolicy,
-) -> dict[str, Any]:
-    """Run reference engine on deterministic audit sample + all warning rows (BAT-2, INV-03)."""
-    if not results:
-        return {
-            "audited_count": 0,
-            "max_abs_clean_diff": "0",
-            "mean_abs_clean_diff": "0",
-            "max_abs_yield_diff": "0",
-            "rounding_boundary_mismatches": 0,
-            "parity_failures": 0,
-        }
-
-    # Always include every row with warnings + deterministic sample
-    selected: set[int] = {i for i, r in enumerate(results) if r.get("warnings")}
-    n_sample = math.ceil(len(results) * max(0.0, audit_pct) / 100.0) if audit_pct > 0 else 0
-    if n_sample > 0:
-        rng = np.random.Generator(np.random.PCG64(42))
-        perm = rng.permutation(len(results))
-        for idx in perm[:n_sample]:
-            selected.add(int(idx))
-
-    clean_diffs: list[Decimal] = []
-    yield_diffs: list[Decimal] = []
-    boundary_mismatches = 0
-    parity_failures = 0
-    quantum = Decimal(10) ** -rounding.price_dp
-
-    for idx in sorted(selected):
-        res_row = results[idx]
-        row_idx = int(res_row["row_index"])
-        vrow = valid_by_row[row_idx]
-        if vrow.request.mode in (PricingMode.PRICE_FROM_CURVE.value, PricingMode.SPREAD_FROM_PRICE.value):
-            if snapshot is None:
-                continue
-            ref = price_bond_from_curve_reference(
-                vrow.bond, vrow.request, snapshot, curve_id=curve_id, rounding=rounding
-            )
-        else:
-            ref = price_bond_reference(vrow.bond, vrow.request, rounding=rounding)
-
-        fast_clean = Decimal(repr(float(res_row["_raw_clean"])))
-        c_diff = abs(ref.clean_price - fast_clean)
-        clean_diffs.append(c_diff)
-
-        fast_yield = Decimal(repr(float(res_row["_raw_yield"])))
-        y_diff = abs(ref.yield_pct - fast_yield) if ref.yield_pct is not None else Decimal("0")
-        yield_diffs.append(y_diff)
-
-        if c_diff > Decimal("1e-8") or (y_diff / Decimal("100")) > Decimal("1e-10"):
-            parity_failures += 1
-
-        ref_rounded = rounding.quantize_str(ref.clean_price, rounding.price_dp)
-        if ref_rounded != res_row["clean_price"]:
-            # Check if within 1e-8 of a half-way rounding boundary
-            scaled = ref.clean_price / quantum
-            frac = abs(scaled - round(scaled))
-            if abs(frac - Decimal("0.5")) * quantum <= Decimal("1e-8"):
-                boundary_mismatches += 1
-            else:
-                parity_failures += 1
-
-    max_c = max(clean_diffs, default=Decimal("0"))
-    mean_c = sum(clean_diffs, Decimal("0")) / Decimal(len(clean_diffs)) if clean_diffs else Decimal("0")
-    max_y = max(yield_diffs, default=Decimal("0"))
-    return {
-        "audited_count": len(clean_diffs),
-        "max_abs_clean_diff": format(max_c, ".12f"),
-        "mean_abs_clean_diff": format(mean_c, ".12f"),
-        "max_abs_yield_diff": format(max_y, ".12f"),
-        "rounding_boundary_mismatches": boundary_mismatches,
-        "parity_failures": parity_failures,
-    }
 
 
 def run_batch(
@@ -534,7 +364,10 @@ def run_batch(
     if workers > 1 and len(chunk_payloads) > 1:
         mp_ctx = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=workers, mp_context=mp_ctx) as pool:
-            futures = [(payload[0], pool.submit(_process_chunk_worker, payload)) for payload in chunk_payloads]
+            futures = [
+                (payload[0], pool.submit(_process_chunk_worker, payload))
+                for payload in chunk_payloads
+            ]
             for chunk_items, fut in futures:
                 try:
                     c_res, c_err = fut.result()
@@ -561,7 +394,7 @@ def run_batch(
     all_results.sort(key=lambda r: int(r["row_index"]))
     all_errors.sort(key=lambda e: int(e["row_index"]))
 
-    parity_stats = _audit_sample(
+    parity_stats = audit_sample(
         valid_by_row=valid_by_row,
         results=all_results,
         snapshot=snapshot,
@@ -570,12 +403,7 @@ def run_batch(
         rounding=rounding,
     )
 
-    # Strip internal raw float audit fields before final hashing & serialization
-    clean_results: list[dict[str, Any]] = []
-    for r in all_results:
-        cleaned = {k: v for k, v in r.items() if not k.startswith("_")}
-        clean_results.append(cleaned)
-
+    clean_results = [{k: v for k, v in r.items() if not k.startswith("_")} for r in all_results]
     wall_time = max(time.perf_counter() - t_start, 1e-9)
     total_count = len(raw_items)
     bps = len(clean_results) / wall_time
