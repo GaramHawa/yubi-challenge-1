@@ -1,7 +1,7 @@
 # Problem 1 - High-Precision Bond Pricing Engine
-Candidate Name: [Full Name]
-Institution & Roll Identifier: [College Name | Roll Number]
-GitHub Repository Link: [URL]
+Candidate Name: Changela Vivek Vimalbhai
+Institution & Roll Identifier: VIT-AP | 23BCE8743
+GitHub Repository Link: https://github.com/GaramHawa/yubi-challenge-1
 Target Commit Hash: [7-40 character SHA]
 
 ## 1. Problem Definition
