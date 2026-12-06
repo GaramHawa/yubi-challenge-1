@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
+from bondengine.daycount import DAYCOUNT_REGISTRY
 from bondengine.domain import TermSheet, ValuationRequest
 from bondengine.pricing import price_bond_reference
 
@@ -208,3 +212,37 @@ def test_quantlib_pricing_oracle_parity() -> None:
     ql_acc = ql_bond.accruedAmount(ql.Date(20, 5, 2025))
     assert abs(float(res.clean_price) - ql_clean) < 1e-8
     assert abs(float(res.accrued_interest) - ql_acc) < 1e-10
+
+
+def test_saved_quantlib_golden_vectors_file() -> None:
+    vec_path = Path(__file__).resolve().parent / "quantlib_vectors.json"
+    data = json.loads(vec_path.read_text(encoding="utf-8"))
+    assert "QuantLib" in data["provenance"]
+
+    us_dc = DAYCOUNT_REGISTRY.get("30/360 US")
+    assert abs(float(us_dc.year_fraction(date(2023, 2, 28), date(2023, 3, 31))) - data["day_counts"]["30_360_us_2023_02_28_to_2023_03_31"]) < 1e-12
+
+    fb = data["fixed_bond"]
+    bond = TermSheet.from_dict(
+        {
+            "instrument_id": "QL-SAVED",
+            "kind": "fixed",
+            "face_value": "100",
+            "issue_date": fb["issue_date"],
+            "maturity_date": fb["maturity_date"],
+            "coupon_rate": fb["coupon_rate"],
+            "frequency": fb["frequency"],
+            "day_count": fb["day_count"],
+            "business_day_convention": "unadjusted",
+            "maturity_business_day_convention": "unadjusted",
+        }
+    )
+    res = price_bond_reference(
+        bond,
+        ValuationRequest.from_dict(
+            {"settlement_date": fb["settlement_date"], "mode": "price_from_yield", "yield_pct": fb["yield_pct"]},
+            bond,
+        ),
+    )
+    assert abs(res.clean_price - Decimal(fb["clean_price"])) < Decimal("1e-8")
+    assert abs(res.accrued_interest - Decimal(fb["accrued_interest"])) < Decimal("1e-8")

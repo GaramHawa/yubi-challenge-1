@@ -1,0 +1,19 @@
+{
+  "provenance": "QuantLib 1.44 independent oracle",
+  "day_counts": {
+    "30_360_us_2023_02_28_to_2023_03_31": 0.08333333333333333,
+    "30_360_bb_2023_02_28_to_2023_03_31": 0.09166666666666666,
+    "act_act_isda_2023_07_01_to_2024_07_01": 1.0013773486039375
+  },
+  "fixed_bond": {
+    "issue_date": "2020-02-15",
+    "maturity_date": "2030-02-15",
+    "settlement_date": "2025-05-20",
+    "coupon_rate": "6.25",
+    "yield_pct": "7.10",
+    "frequency": 2,
+    "day_count": "30/360 US",
+    "clean_price": "96.6176894494",
+    "accrued_interest": "1.6493055556"
+  }
+}

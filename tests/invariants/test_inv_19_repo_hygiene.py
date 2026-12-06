@@ -6,6 +6,11 @@ import re
 import tomllib
 from pathlib import Path
 
+from bondengine.calendars import BDC_REGISTRY, CALENDAR_REGISTRY
+from bondengine.daycount import DAYCOUNT_REGISTRY
+from bondengine.domain import COMPOUNDING_REGISTRY, FREQUENCY_REGISTRY, INSTRUMENT_KIND_REGISTRY
+from bondengine.market import INTERPOLATOR_REGISTRY
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -39,3 +44,20 @@ def test_inv_19_strict_dependency_pinning_and_lockfile_hashes() -> None:
     assert not re.search(r"FROM\s+\S+:latest", dockerfile), "Dockerfile uses :latest"
     assert "--only-binary=:all:" in dockerfile
     assert "--require-hashes" in dockerfile
+
+
+def test_inv_19_readme_conventions_table_in_sync() -> None:
+    """Section 11.1 item 6: README supported conventions table must list every registered key."""
+    readme = (_REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    all_registries = (
+        INSTRUMENT_KIND_REGISTRY,
+        DAYCOUNT_REGISTRY,
+        BDC_REGISTRY,
+        CALENDAR_REGISTRY,
+        FREQUENCY_REGISTRY,
+        COMPOUNDING_REGISTRY,
+        INTERPOLATOR_REGISTRY,
+    )
+    for reg in all_registries:
+        for key in reg:
+            assert f"`{key}`" in readme, f"Registered key '{key}' missing from README.md conventions table"
