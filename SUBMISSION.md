@@ -2,7 +2,7 @@
 Candidate Name: Changela Vivek Vimalbhai
 Institution & Roll Identifier: VIT-AP | 23BCE8743
 GitHub Repository Link: https://github.com/GaramHawa/yubi-challenge-1
-Target Commit Hash: [7-40 character SHA]
+Target Commit Hash: bd4e00953f3de3352a0d9697affeca6d7fb630ed
 
 ## 1. Problem Definition
 Build a deterministic, high-throughput bond pricing engine handling market data, complex term-sheet conventions, day-count fractions, cash-flow schedules, and price elasticity of demand. We implement "price elasticity of demand" primarily economically—estimating how order-book/historical demand responds to price (`%dQ/%dp`) to derive clearing prices, revenue-maximising prices, and allotments—plus rate-sensitivity elasticity (`-D_mod * y`) in risk measures.
