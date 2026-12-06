@@ -20,12 +20,14 @@ from bondengine.domain.results import (
     Curve,
     MarketSnapshot,
     PricingResult,
+    RiskMeasures,
 )
 from bondengine.domain.term_sheet import TermSheet, ValuationRequest
 from bondengine.errors import BondEngineError, ErrorCode
 from bondengine.io.hashing import sha256_canonical
 from bondengine.market.curves import curve_discount_factor
 from bondengine.pricing.analytics import compute_risk_measures
+from bondengine.pricing.options import bump_snapshot_curve
 from bondengine.pricing.prep import (
     PreparedCashflows,
     prepare_cashflows,
@@ -236,7 +238,7 @@ def price_bond_from_curve_reference(
         _, _, _, y_pvs_100 = _price_and_deriv_from_street_yield(prep, y_street_dec)
 
         dirty_notional = dirty_100 / scale if scale > 0 else zero
-        risk = compute_risk_measures(
+        base_risk = compute_risk_measures(
             dirty_per_100=dirty_100,
             dirty_notional=dirty_notional,
             accrued_per_100=prep.accrued_per_100,
@@ -246,6 +248,35 @@ def price_bond_from_curve_reference(
             pvs_per_100=y_pvs_100,
             price_fn_from_street_yield=lambda y: _price_and_deriv_from_street_yield(prep, y)[0],
             simple_final_period=prep.simple_final_period,
+        )
+        # Effective duration and convexity via +/-10 bps parallel curve bump (RSK-3)
+        bump = Decimal("0.001")
+        snap_up = bump_snapshot_curve(snapshot, curve.curve_id, bump)
+        snap_dn = bump_snapshot_curve(snapshot, curve.curve_id, -bump)
+        _, dfs_up = _curve_times_and_base_dfs(
+            select_curve(snap_up, curve.curve_id), request.settlement_date, pay_dates
+        )
+        _, dfs_dn = _curve_times_and_base_dfs(
+            select_curve(snap_dn, curve.curve_id), request.settlement_date, pay_dates
+        )
+        p_up, _, _, _ = _curve_price_and_deriv_z(prep, t_curve_years, dfs_up, z_dec)
+        p_dn, _, _, _ = _curve_price_and_deriv_z(prep, t_curve_years, dfs_dn, z_dec)
+        if dirty_100 > zero:
+            eff_dur = (p_dn - p_up) / (Decimal("2") * dirty_100 * bump)
+            eff_conv = (p_dn + p_up - Decimal("2") * dirty_100) / (dirty_100 * bump * bump)
+        else:
+            eff_dur = zero
+            eff_conv = zero
+        risk = RiskMeasures(
+            macaulay_duration=base_risk.macaulay_duration,
+            modified_duration=base_risk.modified_duration,
+            convexity=base_risk.convexity,
+            dv01_per_100=base_risk.dv01_per_100,
+            dv01_per_notional=base_risk.dv01_per_notional,
+            price_yield_elasticity=base_risk.price_yield_elasticity,
+            scenarios=base_risk.scenarios,
+            effective_duration=eff_dur,
+            effective_convexity=eff_conv,
         )
 
         valued_rows: list[CashflowRow] = []

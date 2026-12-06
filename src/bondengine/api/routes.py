@@ -32,7 +32,13 @@ from bondengine.domain import (
 from bondengine.errors import BondEngineError, ErrorCode
 from bondengine.io import pricing_result_to_dict, validate_input_path
 from bondengine.market import INTERPOLATOR_REGISTRY, MarketSnapshotStore, parse_market_snapshot
-from bondengine.pricing import price_bond_both, price_bond_fast, price_bond_reference
+from bondengine.pricing import (
+    price_bond_both,
+    price_bond_fast,
+    price_bond_reference,
+    price_floater_reference,
+    price_yield_to_option,
+)
 from bondengine.pricing.spread import price_bond_from_curve_reference
 from bondengine.schedule import generate_schedule
 
@@ -231,19 +237,32 @@ async def price_single(request: Request) -> dict[str, Any]:
                 field="snapshot_id",
                 message=f"Market snapshot '{req.snapshot_id}' not found.",
             )
-    elif req.mode in (PricingMode.PRICE_FROM_CURVE.value, PricingMode.SPREAD_FROM_PRICE.value):
+    elif req.mode in (
+        PricingMode.PRICE_FROM_CURVE.value,
+        PricingMode.SPREAD_FROM_PRICE.value,
+        PricingMode.DISCOUNT_MARGIN.value,
+    ) or bond.kind == "floating":
         snapshot = store.get_active()
         if snapshot is None:
             raise BondEngineError(
                 code=ErrorCode.INVALID_MARKET_DATA,
                 field="market",
-                message="Curve pricing mode requires 'market' or a stored snapshot.",
+                message="Curve/floater pricing mode requires 'market' or a stored snapshot.",
             )
 
     engine = str(body.get("engine", "reference"))
     curve_id = body.get("curve_id")
     if engine == "reference":
-        if req.mode in (PricingMode.PRICE_FROM_CURVE.value, PricingMode.SPREAD_FROM_PRICE.value):
+        if bond.kind == "floating" or req.mode == PricingMode.DISCOUNT_MARGIN.value:
+            assert snapshot is not None
+            res = price_floater_reference(bond, req, snapshot, curve_id=curve_id)
+        elif req.mode in (
+            PricingMode.YIELD_TO_CALL.value,
+            PricingMode.YIELD_TO_PUT.value,
+            PricingMode.YIELD_TO_WORST.value,
+        ):
+            res = price_yield_to_option(bond, req)
+        elif req.mode in (PricingMode.PRICE_FROM_CURVE.value, PricingMode.SPREAD_FROM_PRICE.value):
             assert snapshot is not None
             res = price_bond_from_curve_reference(bond, req, snapshot, curve_id=curve_id)
         else:

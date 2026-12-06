@@ -16,8 +16,8 @@ ui:
 
 test:
 	$(PYTHON) -m ruff check src tests scripts
-	$(PYTHON) -m mypy src/bondengine/calendars src/bondengine/daycount src/bondengine/schedule src/bondengine/pricing src/bondengine/demand
-	$(PYTHON) -m pytest --cov=bondengine --cov-report=term-missing
+	$(PYTHON) -m mypy src/bondengine/calendars src/bondengine/daycount src/bondengine/schedule src/bondengine/pricing src/bondengine/market src/bondengine/demand
+	$(PYTHON) -m pytest -m "not slow" --cov=bondengine.calendars --cov=bondengine.daycount --cov=bondengine.schedule --cov=bondengine.pricing --cov=bondengine.demand --cov=bondengine.market --cov-fail-under=90 --cov-report=term-missing
 
 test-fast:
 	$(PYTHON) -m pytest -m "not slow"

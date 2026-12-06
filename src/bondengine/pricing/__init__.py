@@ -12,6 +12,12 @@ from bondengine.pricing.fast import (
     street_to_quoted_yield_vec,
 )
 from bondengine.pricing.fast_single import price_bond_both, price_bond_fast
+from bondengine.pricing.floaters import price_floater_reference, project_floater_schedule
+from bondengine.pricing.options import (
+    bump_curve_parallel,
+    bump_snapshot_curve,
+    price_yield_to_option,
+)
 from bondengine.pricing.prep import (
     PreparedCashflows,
     prepare_cashflows,
@@ -27,6 +33,8 @@ __all__ = [
     "FlattenedBatchTable",
     "PreparedCashflows",
     "build_fast_table",
+    "bump_curve_parallel",
+    "bump_snapshot_curve",
     "compute_risk_measures",
     "evaluate_curve_vec",
     "prepare_cashflows",
@@ -35,7 +43,10 @@ __all__ = [
     "price_bond_fast",
     "price_bond_from_curve_reference",
     "price_bond_reference",
+    "price_floater_reference",
     "price_with_risk_vec",
+    "price_yield_to_option",
+    "project_floater_schedule",
     "quoted_to_street_yield",
     "quoted_to_street_yield_vec",
     "safeguarded_newton_decimal",

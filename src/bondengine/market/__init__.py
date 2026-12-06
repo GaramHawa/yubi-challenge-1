@@ -1,5 +1,6 @@
 """Market data snapshots, yield curves, interpolation, and quote policy checks."""
 
+from bondengine.market.bootstrap import bootstrap_par_curve
 from bondengine.market.curves import (
     curve_discount_factor,
     curve_zero_rate,
@@ -26,6 +27,7 @@ __all__ = [
     "LinearZeroInterpolator",
     "LogLinearDFInterpolator",
     "MarketSnapshotStore",
+    "bootstrap_par_curve",
     "curve_discount_factor",
     "curve_zero_rate",
     "parse_and_validate_curve",
