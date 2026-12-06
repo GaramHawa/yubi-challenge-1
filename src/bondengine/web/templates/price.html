@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="actions">
+  <h2 style="margin: 0; border: none;">Term sheet</h2>
+  <label for="load_example_select" class="secondary-text">Load example:</label>
+  <select id="load_example_select" style="width: auto;">
+    <option value="">choose...</option>
+    <option value="example_ncd">EXAMPLE-NCD-2031 (fixed 8.25%)</option>
+    <option value="zero_coupon">ZERO-5Y-2031 (zero coupon)</option>
+  </select>
+  <a href="/?example=1" class="btn secondary">Load example</a>
+  <a href="/?reset=1" class="btn secondary">Reset</a>
+</div>
+
+<form method="post" action="/">
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_instrument_id">Instrument ID <span class="req-tag">required</span></label>
+      <input type="text" id="field_instrument_id" name="instrument_id" value="{{ form.instrument_id }}">
+      {% if field_errors.instrument_id %}<div class="field-error">{{ field_errors.instrument_id }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_kind">Instrument type <span class="req-tag">required</span></label>
+      <select id="field_kind" name="kind">
+        {% for k in conventions.instrument_kinds %}
+        <option value="{{ k.key }}" {{ 'selected' if form.kind == k.key else '' }}>{{ k.description }} ({{ k.key }})</option>
+        {% endfor %}
+      </select>
+      {% if field_errors.kind %}<div class="field-error">{{ field_errors.kind }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_currency">Currency <span class="req-tag">required</span></label>
+      <input type="text" id="field_currency" name="currency" value="{{ form.currency }}">
+      <div class="help">3-letter ISO 4217 code (e.g. INR)</div>
+      {% if field_errors.currency %}<div class="field-error">{{ field_errors.currency }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_face_value">Face value <span class="req-tag">required</span></label>
+      <input type="text" class="num" id="field_face_value" name="face_value" value="{{ form.face_value }}">
+      {% if field_errors.face_value %}<div class="field-error">{{ field_errors.face_value }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_issue_date">Issue date <span class="req-tag">required</span></label>
+      <input type="text" class="num" id="field_issue_date" name="issue_date" value="{{ form.issue_date }}">
+      <div class="help">ISO format YYYY-MM-DD</div>
+      {% if field_errors.issue_date %}<div class="field-error">{{ field_errors.issue_date }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_maturity_date">Maturity date <span class="req-tag">required</span></label>
+      <input type="text" class="num" id="field_maturity_date" name="maturity_date" value="{{ form.maturity_date }}">
+      <div class="help">ISO format YYYY-MM-DD</div>
+      {% if field_errors.maturity_date %}<div class="field-error">{{ field_errors.maturity_date }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_first_coupon_date">First coupon date (optional)</label>
+      <input type="text" class="num" id="field_first_coupon_date" name="first_coupon_date" value="{{ form.first_coupon_date }}">
+      <div class="help">Leave blank for regular schedule</div>
+      {% if field_errors.first_coupon_date %}<div class="field-error">{{ field_errors.first_coupon_date }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_penultimate_coupon_date">Penultimate coupon date (optional)</label>
+      <input type="text" class="num" id="field_penultimate_coupon_date" name="penultimate_coupon_date" value="{{ form.penultimate_coupon_date }}">
+      {% if field_errors.penultimate_coupon_date %}<div class="field-error">{{ field_errors.penultimate_coupon_date }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_coupon_rate">Coupon rate % p.a. <span class="req-tag">required</span></label>
+      <input type="text" class="num" id="field_coupon_rate" name="coupon_rate" value="{{ form.coupon_rate }}">
+      {% if field_errors.coupon_rate %}<div class="field-error">{{ field_errors.coupon_rate }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_frequency">Payments per year <span class="req-tag">required</span></label>
+      <select id="field_frequency" name="frequency">
+        {% for f in conventions.frequencies %}
+        <option value="{{ f.value }}" {{ 'selected' if form.frequency|string == f.value|string else '' }}>{{ f.description }}</option>
+        {% endfor %}
+      </select>
+      {% if field_errors.frequency %}<div class="field-error">{{ field_errors.frequency }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_day_count">Day count <span class="req-tag">required</span></label>
+      <select id="field_day_count" name="day_count">
+        {% for dc in conventions.day_counts %}
+        <option value="{{ dc.key }}" {{ 'selected' if form.day_count == dc.key else '' }}>{{ dc.key }}</option>
+        {% endfor %}
+      </select>
+      {% if field_errors.day_count %}<div class="field-error">{{ field_errors.day_count }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_redemption_pct">Redemption %</label>
+      <input type="text" class="num" id="field_redemption_pct" name="redemption_pct" value="{{ form.redemption_pct }}">
+      {% if field_errors.redemption_pct %}<div class="field-error">{{ field_errors.redemption_pct }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_business_day_convention">Coupon payment date falls on holiday</label>
+      <select id="field_business_day_convention" name="business_day_convention">
+        {% for b in conventions.business_day_conventions %}
+        <option value="{{ b.key }}" {{ 'selected' if form.business_day_convention == b.key else '' }}>{{ b.key }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="field_maturity_business_day_convention">Redemption falls on holiday</label>
+      <select id="field_maturity_business_day_convention" name="maturity_business_day_convention">
+        {% for b in conventions.business_day_conventions %}
+        <option value="{{ b.key }}" {{ 'selected' if form.maturity_business_day_convention == b.key else '' }}>{{ b.key }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="field_calendar">Calendar</label>
+      <select id="field_calendar" name="calendar">
+        {% for c in conventions.calendars %}
+        <option value="{{ c.key }}" {{ 'selected' if form.calendar == c.key else '' }}>{{ c.key }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="field_end_of_month">End-of-month rule</label>
+      <div>
+        <input type="checkbox" id="field_end_of_month" name="end_of_month" value="true" {{ 'checked' if form.end_of_month else '' }}>
+        <label for="field_end_of_month" style="display: inline; font-weight: normal;">Last day of month rule</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="section_step_up" class="form-grid {{ '' if form.kind == 'step_up' else 'hidden' }}">
+    <div class="field">
+      <label for="field_coupon_schedule">Step-up coupon schedule (JSON)</label>
+      <textarea id="field_coupon_schedule" name="coupon_schedule" class="mono" rows="2">{{ form.coupon_schedule }}</textarea>
+      <div class="help">Example: [{"from_date":"2024-03-15","rate":"8.00"},{"from_date":"2027-03-15","rate":"9.00"}]</div>
+    </div>
+  </div>
+
+  <div id="section_amortizing" class="form-grid {{ '' if form.kind == 'amortizing' else 'hidden' }}">
+    <div class="field">
+      <label for="field_equal_installments">Equal principal installments</label>
+      <input type="text" class="num" id="field_equal_installments" name="equal_installments" value="{{ form.equal_installments }}">
+      <div class="help">Number of equal principal repayments (or supply JSON below)</div>
+    </div>
+    <div class="field">
+      <label for="field_amortization">Amortization schedule (JSON, optional)</label>
+      <textarea id="field_amortization" name="amortization" class="mono" rows="2">{{ form.amortization }}</textarea>
+    </div>
+  </div>
+
+  <h2>Valuation</h2>
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_settlement_date">Settlement date <span class="req-tag">required</span></label>
+      <input type="text" class="num" id="field_settlement_date" name="settlement_date" value="{{ form.settlement_date }}">
+      <div class="help">ISO YYYY-MM-DD (or provide trade date)</div>
+      {% if field_errors.settlement_date %}<div class="field-error">{{ field_errors.settlement_date }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_trade_date">Trade date (optional)</label>
+      <input type="text" class="num" id="field_trade_date" name="trade_date" value="{{ form.trade_date }}">
+      <div class="help">Used with settlement lag if settlement date is blank</div>
+    </div>
+    <div class="field">
+      <label for="field_settlement_lag_days">Settlement lag (business days)</label>
+      <input type="text" class="num" id="field_settlement_lag_days" name="settlement_lag_days" value="{{ form.settlement_lag_days }}">
+    </div>
+    <div class="field">
+      <label for="field_compounding">Yield quoted as</label>
+      <select id="field_compounding" name="compounding">
+        {% for cmp in conventions.compounding %}
+        <option value="{{ cmp.key }}" {{ 'selected' if form.compounding == cmp.key else '' }}>{{ cmp.description }} ({{ cmp.key }})</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="field" style="margin-bottom: 12px;">
+    <label>Calculate</label>
+    <div class="radio-group">
+      <label><input type="radio" name="mode" value="price_from_yield" {{ 'checked' if form.mode == 'price_from_yield' else '' }}> Price from yield</label>
+      <label><input type="radio" name="mode" value="yield_from_clean" {{ 'checked' if form.mode == 'yield_from_clean' else '' }}> Yield from clean price</label>
+      <label><input type="radio" name="mode" value="yield_from_dirty" {{ 'checked' if form.mode == 'yield_from_dirty' else '' }}> Yield from dirty price</label>
+      <label><input type="radio" name="mode" value="price_from_curve" {{ 'checked' if form.mode == 'price_from_curve' else '' }}> Price from curve + spread</label>
+      <label><input type="radio" name="mode" value="spread_from_price" {{ 'checked' if form.mode == 'spread_from_price' else '' }}> Spread from clean price</label>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_yield_pct">Yield %</label>
+      <input type="text" class="num" id="field_yield_pct" name="yield_pct" value="{{ form.yield_pct }}">
+      {% if field_errors.yield_pct %}<div class="field-error">{{ field_errors.yield_pct }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_clean_price">Price without accrued interest (clean price)</label>
+      <input type="text" class="num" id="field_clean_price" name="clean_price" value="{{ form.clean_price }}">
+      {% if field_errors.clean_price %}<div class="field-error">{{ field_errors.clean_price }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_dirty_price">Dirty price (what the buyer pays)</label>
+      <input type="text" class="num" id="field_dirty_price" name="dirty_price" value="{{ form.dirty_price }}">
+      {% if field_errors.dirty_price %}<div class="field-error">{{ field_errors.dirty_price }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label for="field_z_spread_bps">Z-spread (bps)</label>
+      <input type="text" class="num" id="field_z_spread_bps" name="z_spread_bps" value="{{ form.z_spread_bps }}">
+      {% if field_errors.z_spread_bps %}<div class="field-error">{{ field_errors.z_spread_bps }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_engine">Engine</label>
+      <select id="field_engine" name="engine">
+        <option value="reference" {{ 'selected' if form.engine == 'reference' else '' }}>Reference (exact Decimal)</option>
+        <option value="fast" {{ 'selected' if form.engine == 'fast' else '' }}>Fast (vectorised NumPy)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="field_final_period_simple_interest">Final coupon period rule</label>
+      <div>
+        <input type="checkbox" id="field_final_period_simple_interest" name="final_period_simple_interest" value="true" {{ 'checked' if form.final_period_simple_interest else '' }}>
+        <label for="field_final_period_simple_interest" style="display: inline; font-weight: normal;">Simple interest in final period (ISMA)</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="submit">Calculate</button>
+    <a href="/?reset=1" class="btn secondary">Reset</a>
+  </div>
+</form>
+
+{% if result %}
+<h2>Result</h2>
+<div class="table-wrap">
+  <table>
+    <tbody>
+      <tr><th>Clean price (without accrued interest)</th><td class="num">{{ result.clean_price }}</td></tr>
+      <tr><th>Accrued interest</th><td class="num">{{ result.accrued_interest }}</td></tr>
+      <tr><th>Dirty price (what the buyer pays)</th><td class="num">{{ result.dirty_price }}</td></tr>
+      <tr><th>Yield ({{ result.compounding }})</th><td class="num">{{ result.yield_pct }} %</td></tr>
+      {% if result.z_spread_bps %}
+      <tr><th>Z-spread (bps)</th><td class="num">{{ result.z_spread_bps }}</td></tr>
+      {% endif %}
+      <tr><th>Macaulay duration (years)</th><td class="num">{{ result.macaulay_duration }}</td></tr>
+      <tr><th>Modified duration</th><td class="num">{{ result.modified_duration }}</td></tr>
+      <tr><th>Convexity</th><td class="num">{{ result.convexity }}</td></tr>
+      <tr><th>DV01 (price change per 1 bp, per 100)</th><td class="num">{{ result.dv01_per_100 }}</td></tr>
+      <tr><th>DV01 (per notional)</th><td class="num">{{ result.dv01_per_notional }}</td></tr>
+      <tr><th>Price-yield elasticity</th><td class="num">{{ result.price_yield_elasticity }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+{% if result.scenarios %}
+<h3>Price if yield moves</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Shift (bp)</th>
+        <th class="num">Shifted yield %</th>
+        <th class="num">Dirty price (full)</th>
+        <th class="num">Clean price (full)</th>
+        <th class="num">Actual change</th>
+        <th class="num">Approx (D+C)</th>
+        <th class="num">Approx error</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in result.scenarios %}
+      <tr>
+        <td class="num">{{ s.shift_bps }}</td>
+        <td class="num">{{ s.shifted_yield_pct }}</td>
+        <td class="num">{{ s.dirty_price }}</td>
+        <td class="num">{{ s.clean_price }}</td>
+        <td class="num">{{ s.actual_change }}</td>
+        <td class="num">{{ s.approx_change }}</td>
+        <td class="num">{{ s.approx_error }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>Cash flows</h2>
+<div class="actions">
+  <button type="button" id="copy_csv_btn" class="secondary">Copy cash flows CSV</button>
+</div>
+<div class="table-wrap">
+  <table id="cashflows_table">
+    <thead>
+      <tr>
+        <th>Period start</th>
+        <th>Period end</th>
+        <th>Pay date</th>
+        <th class="num">Days</th>
+        <th>Fraction</th>
+        <th class="num">Outstanding</th>
+        <th class="num">Coupon rate</th>
+        <th class="num">Coupon</th>
+        <th class="num">Principal</th>
+        <th class="num">Total</th>
+        <th class="num">Discount factor</th>
+        <th class="num">Present value</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in result.cashflows %}
+      <tr>
+        <td class="num">{{ row.period_start }}</td>
+        <td class="num">{{ row.period_end }}</td>
+        <td class="num">{{ row.pay_date }}</td>
+        <td class="num">{{ row.days }}</td>
+        <td class="num">{{ row.day_count_fraction }}</td>
+        <td class="num">{{ row.outstanding_principal }}</td>
+        <td class="num">{{ row.coupon_rate }}</td>
+        <td class="num">{{ row.coupon_amount }}</td>
+        <td class="num">{{ row.principal_amount }}</td>
+        <td class="num">{{ row.total_amount }}</td>
+        <td class="num">{{ row.discount_factor }}</td>
+        <td class="num">{{ row.present_value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if result.explain_steps %}
+<details>
+  <summary>Show calculation</summary>
+  <ul>
+    {% for st in result.explain_steps %}
+    <li><strong>{{ st.step }}</strong>: {{ st.detail if st.detail else (st.terms|length ~ ' cash-flow discount terms') }}</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+
+{% if result.warnings %}
+<p class="warning-text"><strong>Warnings:</strong> {{ result.warnings | join(', ') }}</p>
+{% endif %}
+<p class="run-meta">
+  Run id: input_hash <span class="num">{{ result.input_hash }}</span> |
+  output_hash <span class="num">{{ result.output_hash }}</span> |
+  engine={{ result.engine }}
+</p>
+{% else %}
+<p class="secondary-text">No pricing output yet. <a href="/?example=1">Load example</a> and click Calculate.</p>
+{% endif %}
+{% endblock %}

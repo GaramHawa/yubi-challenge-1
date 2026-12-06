@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Verification and benchmark status</h2>
+<form method="post" action="/verify">
+  <div class="actions">
+    <button type="submit">Run self-check</button>
+  </div>
+</form>
+
+{% if selfcheck_report %}
+<h3>Self-check results</h3>
+<p class="{{ 'success-text' if selfcheck_report.passed else 'error-box' }}">
+  <strong>Status:</strong> {{ 'ALL CHECKS PASSED' if selfcheck_report.passed else 'FAILED' }}
+  ({{ selfcheck_report.duration_s }} s)
+</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Check</th>
+        <th>Status</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for chk in selfcheck_report.checks %}
+      <tr>
+        <td>{{ chk.name }}</td>
+        <td class="{{ 'success-text' if chk.ok else 'field-error' }}">{{ 'PASS' if chk.ok else 'FAIL' }}</td>
+        <td>{{ chk.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="secondary-text">No self-check run recorded yet. Click "Run self-check" above.</p>
+{% endif %}
+
+{% if bench_summary %}
+<h3>Latest benchmark summary (out/bench)</h3>
+<pre class="mono">{{ bench_summary }}</pre>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{
+  "name": "sample-india-holidays",
+  "label": "illustrative, not authoritative",
+  "description": "Illustrative sample holiday calendar for offline demonstrations (not an authoritative exchange calendar).",
+  "weekend_days": [5, 6],
+  "holidays": [
+    "2026-01-26",
+    "2026-03-04",
+    "2026-04-03",
+    "2026-05-01",
+    "2026-08-15",
+    "2026-10-02",
+    "2026-12-25"
+  ]
+}

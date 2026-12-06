@@ -1,0 +1,6 @@
+instrument_id,kind,currency,face_value,issue_date,maturity_date,coupon_rate,frequency,day_count,business_day_convention,maturity_business_day_convention,calendar,end_of_month,redemption_pct,settlement_date,mode,value,compounding
+DEMO-FIXED-01,fixed,INR,100,2024-03-15,2031-03-15,8.25,2,30/360 US,following,preceding,sample-weekends-only,false,100,2026-06-18,price_from_yield,7.90,semi_annual
+DEMO-FIXED-02,fixed,INR,100,2023-07-01,2030-07-01,7.50,2,ACT/365F,modified_following,preceding,sample-weekends-only,false,100,2026-06-18,yield_from_clean,99.10,semi_annual
+DEMO-FIXED-03,fixed,INR,1000,2025-01-15,2032-01-15,8.60,4,ACT/360,following,following,sample-weekends-only,false,100,2026-06-18,price_from_yield,8.25,quarterly
+DEMO-FIXED-04,fixed,INR,100,2024-06-30,2029-06-30,7.10,1,ACT/ACT ISDA,modified_following,modified_following,sample-weekends-only,true,100,2026-06-18,yield_from_dirty,104.25,annual
+DEMO-FIXED-05,fixed,INR,100,2025-03-15,2035-03-15,7.40,2,ACT/ACT ICMA,following,preceding,sample-weekends-only,false,100,2026-06-18,price_from_yield,7.35,street

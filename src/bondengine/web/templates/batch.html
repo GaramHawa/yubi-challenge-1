@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Batch valuation</h2>
+<p class="secondary-text">
+  Upload a <code>.json</code> or <code>.csv</code> bonds file.
+  Download <a href="/batch/template.csv">CSV template</a> |
+  <a href="/batch/sample/bonds.json">sample bonds JSON</a> |
+  <a href="/batch/sample/bonds.csv">sample bonds CSV</a>.
+</p>
+
+<form method="post" action="/batch" enctype="multipart/form-data">
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_file">Bonds file (.json or .csv) <span class="req-tag">required</span></label>
+      <input type="file" id="field_file" name="file" accept=".json,.csv">
+    </div>
+    <div class="field">
+      <label for="field_workers">Workers</label>
+      <input type="number" class="num" id="field_workers" name="workers" value="{{ workers }}" min="1" max="16">
+      <div class="help">Default 1; uses fixed-size chunking so output is identical for any worker count</div>
+    </div>
+    <div class="field">
+      <label for="field_audit_pct">Reference audit sample %</label>
+      <input type="text" class="num" id="field_audit_pct" name="audit_pct" value="{{ audit_pct }}">
+      <div class="help">Default 1%; always includes warning rows</div>
+    </div>
+  </div>
+  <div class="actions">
+    <button type="submit">Run batch</button>
+    <a href="/batch?demo=1" class="btn secondary">Load example batch</a>
+  </div>
+</form>
+
+{% if batch_summary %}
+<h2>Summary</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Total rows</th>
+        <th class="num">Valid</th>
+        <th class="num">Errors</th>
+        <th class="num">Seconds</th>
+        <th class="num">Bonds / sec</th>
+        <th class="num">Audited</th>
+        <th class="num">Parity max diff</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="num">{{ batch_summary.count }}</td>
+        <td class="num">{{ batch_summary.valid_count }}</td>
+        <td class="num">{{ batch_summary.error_count }}</td>
+        <td class="num">{{ batch_summary.wall_time_s }}</td>
+        <td class="num">{{ batch_summary.bonds_per_second }}</td>
+        <td class="num">{{ batch_summary.parity.audited_count }}</td>
+        <td class="num">{{ batch_summary.parity.max_abs_clean_diff }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="actions">
+  <a href="/batch/download/prices.csv" class="btn secondary">Download prices.csv</a>
+  <a href="/batch/download/errors.json" class="btn secondary">Download errors.json</a>
+  <a href="/batch/download/manifest.json" class="btn secondary">Download manifest.json</a>
+</div>
+
+{% if batch_errors %}
+<h3>Row errors</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Row</th>
+        <th>Instrument ID</th>
+        <th>Code</th>
+        <th>Message</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in batch_errors %}
+      <tr>
+        <td class="num">{{ e.row_index }}</td>
+        <td>{{ e.instrument_id }}</td>
+        <td>{{ e.code }}</td>
+        <td>{{ e.message }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h3>Results (page {{ page }} of {{ total_pages }})</h3>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num sortable">Row</th>
+        <th class="sortable">Instrument ID</th>
+        <th class="sortable">Settlement</th>
+        <th class="sortable">Mode</th>
+        <th class="num sortable">Clean price</th>
+        <th class="num sortable">Accrued</th>
+        <th class="num sortable">Dirty price</th>
+        <th class="num sortable">Yield %</th>
+        <th class="num sortable">Mod Dur</th>
+        <th class="num sortable">DV01</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in page_results %}
+      <tr>
+        <td class="num">{{ r.row_index }}</td>
+        <td>{{ r.instrument_id }}</td>
+        <td class="num">{{ r.settlement_date }}</td>
+        <td>{{ r.mode }}</td>
+        <td class="num">{{ r.clean_price }}</td>
+        <td class="num">{{ r.accrued_interest }}</td>
+        <td class="num">{{ r.dirty_price }}</td>
+        <td class="num">{{ r.yield_pct }}</td>
+        <td class="num">{{ r.modified_duration }}</td>
+        <td class="num">{{ r.dv01_per_100 }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="actions">
+  {% if page > 1 %}
+  <a href="/batch?page={{ page - 1 }}" class="btn secondary">Previous</a>
+  {% endif %}
+  {% if page < total_pages %}
+  <a href="/batch?page={{ page + 1 }}" class="btn secondary">Next</a>
+  {% endif %}
+</div>
+{% else %}
+<p class="secondary-text">No batch run yet. Upload a file or <a href="/batch?demo=1">Load example</a>.</p>
+{% endif %}
+{% endblock %}

@@ -28,3 +28,12 @@ Format per entry:
 - **How detected**: Parity invariant test `test_inv_03_curve_parity` comparing reference vs fast Z-spread on `spread_from_price`.
 - **Root cause**: Combined residual tolerance (`abs(diff) <= FAST_PRICE_TOL`) and bracket-width tolerance (`(hi - lo) <= 1e-13`) into a single branch returning `0.5 * (lo + hi)`.
 - **Fix**: Split the exit condition to return `z` immediately when `abs(diff) <= FAST_PRICE_TOL`, and `0.5 * (lo + hi)` only when `(hi - lo) <= 1e-13`.
+
+## Entry 3 — Multipart file upload check failing with `fastapi.UploadFile`
+- **Date**: 2026-12-06
+- **Tool & Model**: Antigravity (Gemini 4 Hydrogen High)
+- **Context / What was generated**: Multipart upload handlers in `src/bondengine/api/routes.py`, `src/bondengine/web/router.py`, and `src/bondengine/web/router_extra.py`.
+- **Defect**: `isinstance(form.get("file"), fastapi.UploadFile)` evaluated to `False` on valid multipart uploads, returning HTTP 400 `VALIDATION_ERROR`.
+- **How detected**: API integration test `tests/api/test_api.py::test_api_market_batch_and_demand`.
+- **Root cause**: `request.form()` returns `starlette.datastructures.UploadFile`, which is the superclass of `fastapi.UploadFile`, not a subclass.
+- **Fix**: Changed the `UploadFile` import to `from starlette.datastructures import UploadFile` across API and UI multipart handlers.

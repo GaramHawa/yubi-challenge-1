@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Demand and price elasticity</h2>
+<form method="post" action="/demand" enctype="multipart/form-data">
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_book_file">Upload bid book / history (.csv or .json)</label>
+      <input type="file" id="field_book_file" name="file" accept=".csv,.json">
+    </div>
+    <div class="field">
+      <label for="field_issue_size">Issue size (target notional)</label>
+      <input type="text" class="num" id="field_issue_size" name="issue_size" value="{{ form.issue_size }}">
+    </div>
+    <div class="field">
+      <label for="field_lot_size">Lot size</label>
+      <input type="text" class="num" id="field_lot_size" name="lot_size" value="{{ form.lot_size }}">
+    </div>
+    <div class="field">
+      <label for="field_settlement_date">Settlement date (for yield bids)</label>
+      <input type="text" class="num" id="field_settlement_date" name="settlement_date" value="{{ form.settlement_date }}">
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_book_csv">Or paste CSV bid book / history</label>
+      <textarea id="field_book_csv" name="book_csv" class="mono" rows="6">{{ form.book_csv }}</textarea>
+      <div class="help">Columns: bidder_id,timestamp,yield_pct|price,quantity_face (or date,price,quantity)</div>
+    </div>
+    <div class="field">
+      <label for="field_bond_json">Optional bond JSON (for yield bids)</label>
+      <textarea id="field_bond_json" name="bond_json" class="mono" rows="6">{{ form.bond_json }}</textarea>
+      <div class="help">Uses built-in EXAMPLE-NCD-2031 if left as prefilled</div>
+    </div>
+  </div>
+
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_what_if_price">What-if proposed clean price</label>
+      <input type="text" class="num" id="field_what_if_price" name="what_if_price" value="{{ form.what_if_price }}">
+    </div>
+    <div class="field">
+      <label for="field_what_if_yield_pct">Or what-if proposed yield %</label>
+      <input type="text" class="num" id="field_what_if_yield_pct" name="what_if_yield_pct" value="{{ form.what_if_yield_pct }}">
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="submit">Analyze demand</button>
+    <a href="/demand?sample=1" class="btn secondary">Load example</a>
+  </div>
+</form>
+
+{% if analysis %}
+<h2>1. Summary</h2>
+<p><strong>{{ analysis.summary }}</strong></p>
+
+<h2>2. Demand curve and proceeds</h2>
+<div class="chart-box">
+  <svg width="680" height="220" viewBox="0 0 680 220" role="img" aria-label="Cumulative demand step chart">
+    <line x1="60" y1="20" x2="60" y2="180" stroke="#B0B0B0" stroke-width="1"/>
+    <line x1="60" y1="180" x2="650" y2="180" stroke="#B0B0B0" stroke-width="1"/>
+    <polyline fill="none" stroke="#0B3D91" stroke-width="2" points="{{ charts.demand_step_points }}"/>
+    <text x="8" y="24" font-size="11" fill="#555555">{{ charts.q_max_lbl }}</text>
+    <text x="8" y="180" font-size="11" fill="#555555">0</text>
+    <text x="60" y="200" font-size="11" fill="#555555">{{ charts.p_min_lbl }}</text>
+    <text x="310" y="212" font-size="11" fill="#555555">Price (per 100)</text>
+    <text x="615" y="200" font-size="11" fill="#555555">{{ charts.p_max_lbl }}</text>
+  </svg>
+</div>
+
+<div class="chart-box">
+  <svg width="680" height="150" viewBox="0 0 680 150" role="img" aria-label="Issuer proceeds curve">
+    <line x1="60" y1="15" x2="60" y2="120" stroke="#B0B0B0" stroke-width="1"/>
+    <line x1="60" y1="120" x2="650" y2="120" stroke="#B0B0B0" stroke-width="1"/>
+    <polyline fill="none" stroke="#0B5D1E" stroke-width="2" points="{{ charts.proceeds_points }}"/>
+    <text x="8" y="20" font-size="11" fill="#555555">{{ charts.r_max_lbl }}</text>
+    <text x="310" y="142" font-size="11" fill="#555555">Proceeds vs Price</text>
+  </svg>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Price</th>
+        <th class="num">Incremental qty</th>
+        <th class="num">Cumulative demand Q(p)</th>
+        <th class="num">Proceeds R(p)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pt in analysis.demand_curve %}
+      <tr>
+        <td class="num">{{ "%.4f"|format(pt.price) }}</td>
+        <td class="num">{{ "%.2f"|format(pt.incremental_quantity) }}</td>
+        <td class="num">{{ "%.2f"|format(pt.cumulative_demand) }}</td>
+        <td class="num">{{ "%.2f"|format(pt.proceeds) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>3. Arc elasticities</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Price low</th>
+        <th class="num">Price high</th>
+        <th class="num">Arc elasticity</th>
+        <th>Classification</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in analysis.arc_elasticities %}
+      <tr>
+        <td class="num">{{ "%.4f"|format(a.price_low) }}</td>
+        <td class="num">{{ "%.4f"|format(a.price_high) }}</td>
+        <td class="num">{{ "%.4f"|format(a.arc_elasticity) }}</td>
+        <td>{{ a.classification }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>4. Fitted demand models</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th class="num">Elasticity / Slope</th>
+        <th class="num">95% Bootstrap CI</th>
+        <th class="num">R-squared</th>
+        <th>Status / Classification</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Constant elasticity (ln Q = a + e ln p)</td>
+        {% if analysis.constant_elasticity.available %}
+        <td class="num">{{ "%.4f"|format(analysis.constant_elasticity.elasticity) }}</td>
+        <td class="num">[{{ "%.4f"|format(analysis.constant_elasticity.ci_95_low) }}, {{ "%.4f"|format(analysis.constant_elasticity.ci_95_high) }}]</td>
+        <td class="num">{{ "%.4f"|format(analysis.constant_elasticity.r_squared) }}</td>
+        <td>{{ analysis.constant_elasticity.classification }}</td>
+        {% else %}
+        <td class="num">n/a</td><td class="num">n/a</td><td class="num">n/a</td>
+        <td>{{ analysis.constant_elasticity.reason }}</td>
+        {% endif %}
+      </tr>
+      <tr>
+        <td>Linear demand (Q = a + b p)</td>
+        {% if analysis.linear_demand.available %}
+        <td class="num">{{ "%.4f"|format(analysis.linear_demand.slope_b) }}</td>
+        <td class="num">n/a</td>
+        <td class="num">{{ "%.4f"|format(analysis.linear_demand.r_squared) }}</td>
+        <td>Point elasticities below</td>
+        {% else %}
+        <td class="num">n/a</td><td class="num">n/a</td><td class="num">n/a</td>
+        <td>{{ analysis.linear_demand.reason }}</td>
+        {% endif %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{% if analysis.linear_demand.available %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Price</th>
+        <th class="num">Observed Q</th>
+        <th class="num">Linear fit Q</th>
+        <th class="num">Point elasticity</th>
+        <th>Classification</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for pe in analysis.linear_demand.point_elasticities %}
+      <tr>
+        <td class="num">{{ "%.4f"|format(pe.price) }}</td>
+        <td class="num">{{ "%.2f"|format(pe.observed_demand) }}</td>
+        <td class="num">{{ "%.2f"|format(pe.fitted_demand) }}</td>
+        <td class="num">{{ "%.4f"|format(pe.point_elasticity) }}</td>
+        <td>{{ pe.classification }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<h2>5. Clearing and revenue</h2>
+<div class="table-wrap">
+  <table>
+    <tbody>
+      <tr><th>Target issue size</th><td class="num">{{ analysis.clearing.issue_size if analysis.clearing.issue_size is not none else 'n/a' }}</td></tr>
+      <tr><th>Clearing price</th><td class="num">{{ "%.4f"|format(analysis.clearing.clearing_price) if analysis.clearing.clearing_price is not none else 'n/a' }}</td></tr>
+      <tr><th>Cut-off yield %</th><td class="num">{{ "%.4f"|format(analysis.clearing.cut_off_yield_pct) if analysis.clearing.cut_off_yield_pct is not none else 'n/a' }}</td></tr>
+      <tr><th>Oversubscription ratio</th><td class="num">{{ "%.4f"|format(analysis.clearing.oversubscription_ratio) if analysis.clearing.oversubscription_ratio is not none else 'n/a' }}</td></tr>
+      <tr><th>Revenue-maximising price</th><td class="num">{{ "%.4f"|format(analysis.clearing.revenue_maximising_price) if analysis.clearing.revenue_maximising_price is not none else 'n/a' }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+{% if analysis.allotments %}
+<h2>6. Pro-rata allotment</h2>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Bidder ID</th>
+        <th>Timestamp</th>
+        <th class="num">Bid price</th>
+        <th class="num">Bid qty</th>
+        <th class="num">Allotted qty</th>
+        <th class="num">Fill %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for al in analysis.allotments %}
+      <tr>
+        <td>{{ al.bidder_id }}</td>
+        <td class="num">{{ al.timestamp }}</td>
+        <td class="num">{{ "%.4f"|format(al.price) }}</td>
+        <td class="num">{{ "%.2f"|format(al.bid_quantity) }}</td>
+        <td class="num">{{ "%.2f"|format(al.allotted_quantity) }}</td>
+        <td class="num">{{ "%.2f"|format(al.fill_pct) }}%</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if analysis.what_if %}
+<h2>7. What-if prediction</h2>
+<div class="table-wrap">
+  <table>
+    <tbody>
+      <tr><th>Proposed price</th><td class="num">{{ "%.4f"|format(analysis.what_if.proposed_price) }}</td></tr>
+      <tr><th>Constant-elasticity predicted demand</th><td class="num">{{ "%.2f"|format(analysis.what_if.constant_elasticity_demand) if analysis.what_if.constant_elasticity_demand is defined else 'n/a' }}</td></tr>
+      <tr><th>Constant-elasticity 95% interval</th><td class="num">{{ analysis.what_if.constant_elasticity_ci_95 if analysis.what_if.constant_elasticity_ci_95 is defined else 'n/a' }}</td></tr>
+      <tr><th>Linear-demand predicted demand</th><td class="num">{{ "%.2f"|format(analysis.what_if.linear_demand) if analysis.what_if.linear_demand is defined else 'n/a' }}</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% else %}
+<p class="secondary-text">No demand analysis run yet. <a href="/demand?sample=1">Load example</a> to analyze the sample order book.</p>
+{% endif %}
+{% endblock %}

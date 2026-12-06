@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bond Pricing Engine</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Bond Pricing Engine</h1>
+    <nav aria-label="Primary navigation">
+      <a href="/" class="{{ 'current' if active_nav == 'price' else '' }}">Price</a> |
+      <a href="/batch" class="{{ 'current' if active_nav == 'batch' else '' }}">Batch</a> |
+      <a href="/market" class="{{ 'current' if active_nav == 'market' else '' }}">Market data</a> |
+      <a href="/demand" class="{{ 'current' if active_nav == 'demand' else '' }}">Demand</a> |
+      <a href="/verify" class="{{ 'current' if active_nav == 'verify' else '' }}">Verify</a>
+    </nav>
+  </header>
+
+  <main>
+    {% if errors %}
+    <div class="error-box" role="alert">
+      <strong>Please fix the following errors:</strong>
+      <ul>
+        {% for err in errors %}
+        <li><a href="#field_{{ err.field }}">{{ err.field }}</a>: {{ err.message }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    Engine v{{ engine_version }} | Active market snapshot:
+    <span class="num">{{ active_snapshot_id[:12] if active_snapshot_id else 'none' }}</span>
+    (as of {{ active_snapshot_as_of if active_snapshot_as_of else 'n/a' }})
+  </footer>
+  <script src="/static/app.js"></script>
+</body>
+</html>

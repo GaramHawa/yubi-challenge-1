@@ -1,0 +1,210 @@
+/* Bond Pricing Engine - plain internal finance tool stylesheet */
+* { box-sizing: border-box; border-radius: 0; }
+
+body {
+  background-color: #FFFFFF;
+  color: #111111;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 0;
+  padding: 16px;
+  max-width: 1100px;
+}
+
+h1 { font-size: 20px; margin: 0 0 8px 0; }
+h2 { font-size: 16px; margin: 16px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #B0B0B0; }
+h3 { font-size: 15px; margin: 12px 0 6px 0; }
+a { color: #0B3D91; }
+:focus-visible { outline: 2px solid #0B3D91; outline-offset: 2px; }
+
+nav { margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid #B0B0B0; }
+nav a { margin-right: 8px; text-decoration: none; }
+nav a.current { font-weight: bold; text-decoration: underline; color: #111111; }
+
+footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #B0B0B0; color: #555555; font-size: 12px; }
+
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.field {
+  min-width: 200px;
+  flex: 1 1 210px;
+}
+
+.field label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.req-tag {
+  font-weight: normal;
+  color: #555555;
+  font-size: 12px;
+}
+
+.help {
+  color: #555555;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="file"],
+select,
+textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #B0B0B0;
+  background-color: #FFFFFF;
+  color: #111111;
+  font-family: inherit;
+  font-size: 14px;
+}
+
+textarea.mono,
+.num,
+td.num,
+th.num {
+  font-family: Consolas, "Liberation Mono", Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+td.num,
+th.num {
+  text-align: right;
+}
+
+.actions {
+  margin: 12px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+button,
+.btn {
+  padding: 6px 14px;
+  border: 1px solid #0B3D91;
+  background-color: #0B3D91;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+button.secondary,
+.btn.secondary {
+  background-color: #FFFFFF;
+  color: #0B3D91;
+  border: 1px solid #B0B0B0;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 8px 0 16px 0;
+  border: 1px solid #B0B0B0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #B0B0B0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background-color: #EFEFEF;
+  font-weight: bold;
+}
+
+th.sortable {
+  cursor: pointer;
+  color: #0B3D91;
+}
+
+.error-box {
+  border: 1px solid #A00000;
+  color: #A00000;
+  background-color: #FFFFFF;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.field-error {
+  color: #A00000;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.warning-text {
+  color: #7A4F00;
+}
+
+.success-text {
+  color: #0B5D1E;
+}
+
+.secondary-text {
+  color: #555555;
+}
+
+.radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.radio-group label {
+  font-weight: normal;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chart-box {
+  border: 1px solid #B0B0B0;
+  padding: 8px;
+  margin: 8px 0 16px 0;
+  overflow-x: auto;
+}
+
+details {
+  border: 1px solid #B0B0B0;
+  padding: 8px;
+  margin: 8px 0;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: bold;
+  color: #0B3D91;
+}
+
+.hidden {
+  display: none;
+}
+
+.run-meta {
+  font-size: 12px;
+  color: #555555;
+  margin: 8px 0;
+  word-break: break-all;
+}

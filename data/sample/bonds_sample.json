@@ -1,0 +1,381 @@
+[
+  {
+    "bond": {
+      "instrument_id": "EXAMPLE-NCD-2031",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-03-15",
+      "maturity_date": "2031-03-15",
+      "coupon_rate": "8.25",
+      "frequency": 2,
+      "day_count": "30/360 US",
+      "business_day_convention": "following",
+      "maturity_business_day_convention": "preceding",
+      "calendar": "sample-weekends-only",
+      "end_of_month": false,
+      "redemption_pct": "100"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.90",
+      "compounding": "semi_annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "GSEC-2036-ICMA",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2026-01-15",
+      "maturity_date": "2036-01-15",
+      "coupon_rate": "7.18",
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "business_day_convention": "modified_following",
+      "maturity_business_day_convention": "preceding",
+      "calendar": "sample-weekends-only",
+      "end_of_month": false
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.22",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "ZERO-TBILL-2027",
+      "kind": "zero",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2026-03-15",
+      "maturity_date": "2027-03-15",
+      "coupon_rate": "0",
+      "frequency": 0,
+      "day_count": "ACT/365F",
+      "business_day_convention": "following",
+      "maturity_business_day_convention": "following"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "6.75",
+      "compounding": "annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "ZERO-5Y-2031",
+      "kind": "zero",
+      "currency": "INR",
+      "face_value": "1000",
+      "issue_date": "2026-01-01",
+      "maturity_date": "2031-01-01",
+      "frequency": 0,
+      "day_count": "ACT/ACT ISDA"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "yield_from_clean",
+      "clean_price": "71.50",
+      "compounding": "annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "STEPUP-INFRA-2032",
+      "kind": "step_up",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-06-30",
+      "maturity_date": "2032-06-30",
+      "coupon_rate": "7.50",
+      "coupon_schedule": [
+        {"from_date": "2024-06-30", "rate": "7.50"},
+        {"from_date": "2027-06-30", "rate": "8.25"},
+        {"from_date": "2030-06-30", "rate": "9.00"}
+      ],
+      "frequency": 2,
+      "day_count": "30E/360",
+      "business_day_convention": "modified_following",
+      "end_of_month": true
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "8.10",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "AMORT-EQ-2030",
+      "kind": "amortizing",
+      "currency": "INR",
+      "face_value": "1000",
+      "issue_date": "2025-01-15",
+      "maturity_date": "2030-01-15",
+      "coupon_rate": "8.75",
+      "frequency": 2,
+      "day_count": "ACT/365F",
+      "equal_installments": 5
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "8.40",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "AMORT-SCHED-2029",
+      "kind": "amortizing",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-04-01",
+      "maturity_date": "2029-04-01",
+      "coupon_rate": "9.10",
+      "frequency": 4,
+      "day_count": "ACT/360",
+      "amortization": [
+        {"date": "2026-10-01", "pct_of_original_face": "20"},
+        {"date": "2027-10-01", "pct_of_original_face": "30"},
+        {"date": "2029-04-01", "pct_of_original_face": "50"}
+      ]
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "yield_from_dirty",
+      "dirty_price": "102.35",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "STUB-SHORT-FIRST",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2025-11-15",
+      "first_coupon_date": "2026-03-15",
+      "maturity_date": "2030-03-15",
+      "coupon_rate": "7.80",
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.60",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "STUB-LONG-FIRST-LAST",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-01-10",
+      "first_coupon_date": "2024-09-30",
+      "penultimate_coupon_date": "2029-09-30",
+      "maturity_date": "2029-12-31",
+      "coupon_rate": "8.00",
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA",
+      "end_of_month": true
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.85",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "MONTHLY-NBFC-2028",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2025-05-01",
+      "maturity_date": "2028-05-01",
+      "coupon_rate": "9.50",
+      "frequency": 12,
+      "day_count": "ACT/365F"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "yield_from_clean",
+      "clean_price": "101.20",
+      "compounding": "street"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "FRISAT-SUKUK-2030",
+      "kind": "fixed",
+      "currency": "AED",
+      "face_value": "100",
+      "issue_date": "2025-02-28",
+      "maturity_date": "2030-02-28",
+      "coupon_rate": "5.25",
+      "frequency": 2,
+      "day_count": "30/360 Bond Basis",
+      "business_day_convention": "modified_following",
+      "maturity_business_day_convention": "modified_preceding",
+      "calendar": "weekend-fri-sat",
+      "end_of_month": true
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "5.10",
+      "compounding": "semi_annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "EUROBOND-30E-ISDA",
+      "kind": "fixed",
+      "currency": "EUR",
+      "face_value": "100",
+      "issue_date": "2024-02-29",
+      "maturity_date": "2029-02-28",
+      "coupon_rate": "3.85",
+      "frequency": 1,
+      "day_count": "30E/360 ISDA",
+      "business_day_convention": "modified_following",
+      "accrual_adjustment": "adjusted"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "3.45",
+      "compounding": "annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "CONT-COMP-2031",
+      "kind": "fixed",
+      "currency": "USD",
+      "face_value": "100",
+      "issue_date": "2023-06-15",
+      "maturity_date": "2031-06-15",
+      "coupon_rate": "4.75",
+      "frequency": 2,
+      "day_count": "30/360 US"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "4.50",
+      "compounding": "continuous"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "FINAL-PERIOD-SIMPLE",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-09-15",
+      "maturity_date": "2026-09-15",
+      "coupon_rate": "7.60",
+      "frequency": 2,
+      "day_count": "ACT/ACT ICMA"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "6.95",
+      "compounding": "street",
+      "final_period_simple_interest": true
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "PREMIUM-REDEMP-2029",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-06-15",
+      "maturity_date": "2029-06-15",
+      "coupon_rate": "6.00",
+      "frequency": 1,
+      "day_count": "ACT/365F",
+      "redemption_pct": "105"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.10",
+      "compounding": "annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "NEG-YIELD-CHF-2028",
+      "kind": "fixed",
+      "currency": "CHF",
+      "face_value": "100",
+      "issue_date": "2023-01-15",
+      "maturity_date": "2028-01-15",
+      "coupon_rate": "1.25",
+      "frequency": 1,
+      "day_count": "30E/360"
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "-0.35",
+      "compounding": "annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "TRADE-DATE-T2",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2024-06-01",
+      "maturity_date": "2030-06-01",
+      "coupon_rate": "8.00",
+      "frequency": 2,
+      "day_count": "ACT/365F",
+      "settlement_lag_days": 2
+    },
+    "valuation": {
+      "trade_date": "2026-06-18",
+      "mode": "price_from_yield",
+      "yield_pct": "7.75",
+      "compounding": "semi_annual"
+    }
+  },
+  {
+    "bond": {
+      "instrument_id": "QUARTERLY-CORP-2031",
+      "kind": "fixed",
+      "currency": "INR",
+      "face_value": "100",
+      "issue_date": "2025-03-31",
+      "maturity_date": "2031-03-31",
+      "coupon_rate": "8.90",
+      "frequency": 4,
+      "day_count": "ACT/360",
+      "end_of_month": true
+    },
+    "valuation": {
+      "settlement_date": "2026-06-18",
+      "mode": "yield_from_clean",
+      "clean_price": "101.80",
+      "compounding": "quarterly"
+    }
+  }
+]

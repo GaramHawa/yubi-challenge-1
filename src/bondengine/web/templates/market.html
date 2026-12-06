@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Active market snapshot</h2>
+{% if snapshot %}
+<p>
+  <strong>Snapshot ID:</strong> <span class="num">{{ snapshot.snapshot_id }}</span><br>
+  <strong>As-of date:</strong> <span class="num">{{ snapshot.as_of }}</span> |
+  <strong>Label:</strong> <span class="warning-text">{{ snapshot.label }}</span>
+</p>
+{% if snapshot.warnings %}
+<p class="warning-text"><strong>Policy flags:</strong> {{ snapshot.warnings | join(', ') }}</p>
+{% endif %}
+
+{% for cname, curve in curves_view.items() %}
+<h3>Curve: {{ cname }} ({{ curve.interpolation }}, {{ curve.day_count }}, continuous zero)</h3>
+<div class="chart-box">
+  <svg width="680" height="220" viewBox="0 0 680 220" role="img" aria-label="Zero curve chart for {{ cname }}">
+    <line x1="60" y1="20" x2="60" y2="180" stroke="#B0B0B0" stroke-width="1"/>
+    <line x1="60" y1="180" x2="650" y2="180" stroke="#B0B0B0" stroke-width="1"/>
+    <line x1="60" y1="100" x2="650" y2="100" stroke="#EFEFEF" stroke-width="1"/>
+    <line x1="60" y1="60" x2="650" y2="60" stroke="#EFEFEF" stroke-width="1"/>
+    <line x1="60" y1="140" x2="650" y2="140" stroke="#EFEFEF" stroke-width="1"/>
+    <polyline fill="none" stroke="#0B3D91" stroke-width="2" points="{{ curve.svg_points }}"/>
+    {% for pt in curve.svg_dots %}
+    <circle cx="{{ pt.x }}" cy="{{ pt.y }}" r="3" fill="#0B3D91"/>
+    {% endfor %}
+    <text x="8" y="24" font-size="11" fill="#555555">{{ curve.y_max_lbl }}%</text>
+    <text x="8" y="180" font-size="11" fill="#555555">{{ curve.y_min_lbl }}%</text>
+    <text x="60" y="200" font-size="11" fill="#555555">0y</text>
+    <text x="330" y="212" font-size="11" fill="#555555">Tenor (years)</text>
+    <text x="625" y="200" font-size="11" fill="#555555">{{ curve.x_max_lbl }}y</text>
+  </svg>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="num">Tenor (years)</th>
+        <th class="num">Continuous zero rate %</th>
+        <th class="num">Discount factor DF(t)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n in curve.nodes %}
+      <tr>
+        <td class="num">{{ n.tenor }}</td>
+        <td class="num">{{ n.rate_pct }}</td>
+        <td class="num">{{ n.df }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+
+<h3>Market quotes</h3>
+{% if quotes_view %}
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Instrument ID</th>
+        <th>Type</th>
+        <th class="num">Bid</th>
+        <th class="num">Ask</th>
+        <th class="num">Last</th>
+        <th>Timestamp</th>
+        <th>Flags</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for q in quotes_view %}
+      <tr>
+        <td>{{ q.instrument_id }}</td>
+        <td>{{ q.quote_type }}</td>
+        <td class="num">{{ q.bid }}</td>
+        <td class="num">{{ q.ask }}</td>
+        <td class="num">{{ q.last }}</td>
+        <td class="num">{{ q.timestamp }}</td>
+        <td class="warning-text">{{ q.flags }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="secondary-text">No quotes in active snapshot.</p>
+{% endif %}
+{% else %}
+<p class="secondary-text">No active market snapshot loaded.</p>
+{% endif %}
+
+<h2>Replace active snapshot (JSON)</h2>
+<form method="post" action="/market" enctype="multipart/form-data">
+  <div class="form-grid">
+    <div class="field">
+      <label for="field_market_file">Upload snapshot JSON file</label>
+      <input type="file" id="field_market_file" name="file" accept=".json">
+    </div>
+  </div>
+  <div class="field" style="margin-bottom: 12px;">
+    <label for="field_market_json">Or paste snapshot JSON</label>
+    <textarea id="field_market_json" name="market_json" class="mono" rows="8">{{ raw_json }}</textarea>
+  </div>
+  <div class="actions">
+    <button type="submit">Load snapshot</button>
+    <a href="/market?reset=1" class="btn secondary">Restore sample snapshot</a>
+  </div>
+</form>
+{% endblock %}
