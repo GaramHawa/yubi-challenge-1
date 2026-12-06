@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bondengine"
+version = "0.1.0"
+description = "Deterministic high-precision bond pricing engine and demand elasticity analyzer"
+readme = "README.md"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy==2.5.5",
+    "fastapi==0.165.2",
+    "uvicorn==0.55.0",
+    "pydantic==2.14.4",
+    "jinja2==3.1.6",
+    "python-multipart==0.0.34",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.29",
+    "httpx==0.29.0",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "QuantLib==1.44",
+]
+
+[project.scripts]
+bondengine = "bondengine.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = [
+    "bondengine.calendars.*",
+    "bondengine.daycount.*",
+    "bondengine.schedule.*",
+    "bondengine.pricing.*",
+    "bondengine.demand.*",
+]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["bondengine"]
+branch = false
+omit = ["*/__pycache__/*"]
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
