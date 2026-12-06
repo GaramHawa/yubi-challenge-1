@@ -31,8 +31,9 @@ class RoundingPolicy:
     def quantize_str(self, value: Decimal, dp: int) -> str:
         """Round a Decimal to `dp` decimal places using configured rounding mode."""
         ctx = make_decimal_context()
+        ctx.rounding = ROUND_HALF_EVEN if self.rounding == "ROUND_HALF_EVEN" else self.rounding
         quantum = Decimal(10) ** -dp
-        rounded = ctx.quantize(value, quantum, rounding=ROUND_HALF_EVEN if self.rounding == "ROUND_HALF_EVEN" else self.rounding)
+        rounded = ctx.quantize(value, quantum)
         # Normalize -0.000000 to 0.000000
         if rounded == 0:
             rounded = Decimal(0).quantize(quantum)
